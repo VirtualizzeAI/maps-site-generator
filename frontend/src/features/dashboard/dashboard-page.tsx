@@ -4,6 +4,7 @@ import { analysisModelOptions, AnalysisCostSummary, AdvancedAnalysisDetails, typ
 import { SiteUsage, GenerationCostSummary, type SiteGenerationUsage, type GenerationTotals } from "@/components/site-generation-usage";
 import { ProspectingOperationPage } from "@/features/prospecting/operation-page";
 import { ProspectingCrm } from "@/features/prospecting/crm";
+import {SiteModelSelector,type SiteModelOption} from "@/features/operations/site-model-selector";
 import { ProspectingModule } from "@/features/prospecting/prospecting-module";
 import { Dialog,Tabs } from "radix-ui";
 import {ProspectingPromptSettings} from "@/features/prospecting/prompt-settings";
@@ -105,6 +106,7 @@ type Integration = {
   serper_configured: boolean;
   openai_configured: boolean;
   openai_model: string;
+  site_model_options?: SiteModelOption[];
   site_generation_prompt: string;
   automatic_send_interval_seconds: number;
   default_site_generation_prompt: string;
@@ -1292,14 +1294,7 @@ function IntegrationFields({
             className="mt-2 w-full rounded-xl border px-3 py-2.5 outline-none focus:border-blue-500"
           />
         </label>
-        <label className="text-sm text-slate-600">
-          Modelo OpenAI
-          <input
-            value={form.openai_model}
-            onChange={(e) => setForm({ ...form, openai_model: e.target.value })}
-            className="mt-2 w-full rounded-xl border px-3 py-2.5 outline-none focus:border-blue-500"
-          />
-        </label>
+        {integration?.site_model_options?.length?<SiteModelSelector value={form.openai_model} onChange={openai_model=>setForm({...form,openai_model})} options={integration.site_model_options}/>:<label className="text-sm text-slate-600">Modelo OpenAI para gerar sites<input value={form.openai_model} onChange={e=>setForm({...form,openai_model:e.target.value})} className="mt-2 w-full rounded-xl border px-3 py-2.5"/></label>}
       </div>
       <p className="mt-4 text-sm text-slate-500">A chave fica em EVOLUTION_API_KEY no servidor. Use a chave da instância ou, com a chave administrativa, informe acima o nome exato da instância. O indicador confirma a configuração, não o estado da conexão.</p>
       <section aria-labelledby="automatic-interval-title" className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-5">

@@ -1,0 +1,7 @@
+"use client";
+import {useState} from "react";
+export type SiteModelOption={id:string;label:string;input:number;output:number;checked_at:string;source:string};
+export function SiteModelSelector({value,onChange,options}:{value:string;onChange:(value:string)=>void;options:SiteModelOption[]}){
+ const [custom,setCustom]=useState(!options.some(x=>x.id===value));const selected=options.find(x=>x.id===value);
+ return <div className="text-sm text-slate-600"><label className="block">Modelo OpenAI para gerar sites<select value={custom?"custom":value} onChange={e=>{if(e.target.value==="custom")setCustom(true);else{setCustom(false);onChange(e.target.value);}}} className="mt-2 w-full rounded-xl border px-3 py-2.5">{options.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}<option value="custom">Outro modelo</option></select></label>{custom&&<label className="mt-3 block">Identificador do modelo<input required value={value} onChange={e=>onChange(e.target.value)} className="mt-2 w-full rounded-xl border px-3 py-2.5"/></label>}{selected&&<p className="mt-2 text-xs">US$ {selected.input} entrada / US$ {selected.output} saída por milhão de tokens. Referência Standard verificada em {selected.checked_at}. <a href={selected.source} target="_blank" rel="noreferrer" className="text-blue-700 underline">Preços oficiais</a></p>}<p className="mt-2 text-xs">Este modelo gera os sites. O modelo da pesquisa continua sendo escolhido em cada operação. A qualidade visual deve ser conferida; o menor preço não garante o melhor resultado.</p></div>;
+}
