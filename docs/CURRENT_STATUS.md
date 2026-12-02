@@ -1,6 +1,15 @@
 # Estado atual do Maps Site Generator
 
-Última revisão: 23 de novembro de 2026.
+Última revisão: 2 de dezembro de 2026.
+
+## Sites com briefing próprio, metadados e modelo atualizado
+
+- Auditoria confirmou `gpt-6-sol`, prompt personalizado pouco específico em arquitetura e duas barbearias com a mesma manchete. Novo motor acrescenta briefing por empresa com oito composições/paletas e quatro famílias tipográficas, conteúdo contextual, grafismo autoral, CTA real e requisitos de mobile/acessibilidade/performance. Prompt personalizado de animações/CTA foi preservado; padrão editável foi ampliado.
+- Modelo de geração da organização atualizado para `gpt-6.2-sol`, com a mesma tarifa Standard de entrada/saída do anterior. Disponibilidade consultada por API; alteração auditada e configuração anterior protegida em `/opt/backups/maps-site-generator/site-generation-20261202`. Pesquisa mantém os modelos/opções anteriores. Interface de configurações apresenta seleção de modelos com preços e alternativa personalizada. Novas tarifas para Sol/Terra/Astra não recalculam histórico.
+- Parser HTML5 injeta idioma, viewport, título/descrição/cards e LocalBusiness apenas com dados conhecidos, substituindo marcação gerada contraditória. Canonical relativo `/` para a página única no alias publicado; domínio definitivo deve preferir canonical absoluta. Exige documento completo, h1 único/main; limita HTML a 180 KB e JS a 12 KB e recusa CSS/JS externo, @import e iframe. Não garante ranking/GEO, exclusividade absoluta de layout ou métricas de campo. Publicação e destinatários existentes permanecem no mesmo fluxo.
+- Responses limita saída a 18.000 tokens, raciocínio low nos modelos GPT compatíveis, Standard e 180 s. Consumo e briefing são salvos antes da validação/publicação, inclusive em falhas. Sem repetição automática. Histórico e sites já publicados não foram refeitos; `design` opcional usa o JSONB de consumo existente, sem migration.
+- Validação: 151 testes e build backend; lint/build frontend; navegador para seletor/preços/modelo personalizado, falha/repetição, manutenção do prompt e permissões/mobile; API temporária com provedores simulados verificou metadados enviados à publicação, persistência/recarga de custo e briefing e retorno do catálogo. Fixtures removidas. Quatro gerações reais locais consumiram US$ 0,093930; três documentos finais passaram nas quatro larguras e axe-core sem violações detectadas, sem requisições externas ou erros JS. Nenhum rascunho foi publicado ou enviado; as chamadas locais não entram nos totais das operações comerciais.
+- Pesquisa, fontes, comparação e limites: [análise de modelos e geração](site-generation-research-2026-12-02.md).
 
 ## Prompt editável da prospecção e menu com rolagem
 

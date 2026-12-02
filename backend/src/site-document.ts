@@ -1,0 +1,46 @@
+import {parse,parseFragment,serialize,type DefaultTreeAdapterMap} from "parse5";
+import {normalizePhone} from "./normalization.js";
+import type {SearchCandidate} from "./types.js";
+type Node=DefaultTreeAdapterMap["node"];
+type Element=DefaultTreeAdapterMap["element"];
+const attr=(node:Element,name:string)=>node.attrs.find(a=>a.name===name)?.value||"";
+const text=(node:Node):string=>"value" in node?node.value:"childNodes" in node?node.childNodes.map(text).join(""):"";
+const element=(node:Node):node is Element=>"tagName" in node;
+const escape=(value:string)=>value.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+export function documentElements(node:Node):Element[]{return [...(element(node)?[node]:[]),...("childNodes" in node?node.childNodes.flatMap(documentElements):[])];}
+function detach(node:Node){if("parentNode" in node&&node.parentNode)node.parentNode.childNodes=node.parentNode.childNodes.filter(n=>n!==node);}
+function safeUrl(value:string|null|undefined){try{const u=new URL(value||"");return /^https?:$/.test(u.protocol)&&!u.username&&!u.password?u.toString():null;}catch{return null;}}
+export function prepareSiteDocument(html:string,candidate:SearchCandidate){
+ if(!/<html\b/i.test(html)||!/<\/html\s*>/i.test(html)||!/<\/body\s*>/i.test(html))throw new Error("A IA não retornou um documento HTML completo");
+ if(Buffer.byteLength(html)>180*1024)throw new Error("O HTML excede o limite de 180 KB para uma página leve");
+ const doc=parse(html),nodes=documentElements(doc),root=nodes.find(n=>n.tagName==="html")!,head=nodes.find(n=>n.tagName==="head")!;
+ if(nodes.filter(n=>n.tagName==="h1").length!==1||!nodes.some(n=>n.tagName==="main"))throw new Error("O site precisa de um título principal e conteúdo semântico");
+ let scriptBytes=0;
+ for(const node of nodes){
+  if(node.tagName==="svg"&&!attr(node,"aria-label")&&!attr(node,"aria-labelledby")&&!documentElements(node).some(x=>x.tagName==="title")){
+   node.attrs=node.attrs.filter(a=>a.name!=="role"&&a.name!=="aria-hidden"&&a.name!=="focusable");
+   node.attrs.push({name:"aria-hidden",value:"true"},{name:"focusable",value:"false"});
+  }
+  if(node.tagName==="script"){
+   if(attr(node,"type").toLowerCase()==="application/ld+json"){detach(node);continue;}
+   if(attr(node,"src"))throw new Error("O site gerado depende de JavaScript externo; use uma página independente");
+   scriptBytes+=Buffer.byteLength(text(node));
+  }
+  if(node.tagName==="link"&&attr(node,"rel").toLowerCase().split(/\s+/).includes("stylesheet"))throw new Error("O site gerado depende de CSS externo; use estilos embutidos");
+  if(node.tagName==="style"&&/@import\b/i.test(text(node)))throw new Error("O site gerado importa estilos externos");
+  if(node.tagName==="iframe")throw new Error("O site gerado contém iframe; use um link leve para o mapa");
+  if(node.tagName==="base"||node.tagName==="title"||node.tagName==="link"&&/^(canonical|alternate)$/i.test(attr(node,"rel")))detach(node);
+  if(node.tagName==="meta"&&(attr(node,"charset")||/^(description|viewport|robots|twitter:.*)$/i.test(attr(node,"name"))||/^og:/i.test(attr(node,"property"))))detach(node);
+ }
+ if(scriptBytes>12000)throw new Error("O JavaScript excede o limite de 12 KB");
+ root.attrs=root.attrs.filter(a=>a.name!=="lang");root.attrs.push({name:"lang",value:"pt-BR"});
+ const title=`${candidate.name} | ${candidate.city}`,description=`Conheça ${candidate.name}, ${candidate.category.toLowerCase()} em ${candidate.city}. Confira as informações de localização e as formas de contato disponíveis.`;
+ const sameAs=[candidate.website,...candidate.social_links].map(safeUrl).filter((u):u is string=>!!u);
+ const business:Record<string,unknown>={"@context":"https://schema.org","@type":"LocalBusiness","@id":"#business",name:candidate.name,description,address:{"@type":"PostalAddress",...(candidate.address?{streetAddress:candidate.address}:{}),addressLocality:candidate.city,addressCountry:"BR"},...(candidate.phone?{telephone:normalizePhone(candidate.phone)}:{}),...(candidate.email?{email:candidate.email}:{}),...(sameAs.length?{sameAs:[...new Set(sameAs)]}:{})};
+ const json=JSON.stringify(business).replace(/</g,"\\u003c");
+ const metadata=`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta name="twitter:card" content="summary"><script type="application/ld+json">${json}</script>`;
+ const fragment=parseFragment(metadata);for(const node of fragment.childNodes){node.parentNode=head;head.childNodes.push(node);}
+ let result=serialize(doc);if(!/^<!doctype/i.test(result))result="<!doctype html>"+result;
+ if(Buffer.byteLength(result)>180*1024)throw new Error("O documento final excede o limite de 180 KB");
+ return result;
+}

@@ -70,7 +70,7 @@ describe("integração do prompt com a geração", () => {
       evolution_instance:"",whatsapp_test_mode:true,whatsapp_test_number:"",updated_at:"",
     };
     const fetcher=vi.fn<typeof fetch>().mockImplementation(async (url) => {
-      if(url==="https://api.openai.com/v1/responses") return new Response(JSON.stringify({output_text:"<html><body>Site de teste</body></html>"}));
+      if(url==="https://api.openai.com/v1/responses") return new Response(JSON.stringify({output_text:"<html><body><main><h1>Site de teste</h1></main></body></html>"}));
       if(url==="https://api.vercel.com/v13/deployments") return new Response(JSON.stringify({id:"dpl_fixture",projectId:"prj_fixture",readyState:"READY",url:"fixture.vercel.app",alias:["fixture.vercel.app"]}));
       if(String(url).startsWith("https://api.vercel.com/v9/projects/")) return new Response("{}");
       if(url==="https://fixture.vercel.app") return new Response("<html></html>");

@@ -1,5 +1,13 @@
 # Backend Node.js + TypeScript
 
+## Geração de sites com direção visual e SEO
+
+O gerador mantém HTML estático em uma página e o prompt editável por organização. `siteGenerationInput` acrescenta briefing de composição/paleta/tipografia específico à empresa e requisitos de conteúdo factual, mobile-first, acessibilidade e performance, inclusive quando existe prompt personalizado. Dados não fornecidos não viram avaliações, credenciais ou serviços inventados. Sem fotos disponíveis, orienta grafismos CSS/SVG em vez de URLs adivinhadas.
+
+`prepareSiteDocument` usa parse5 para metadados e LocalBusiness com dados conhecidos; substitui marcação contraditória e normaliza SVG decorativo sem nome. Exige documento completo, h1 único/main; recusa CSS/JS externo, @import/iframe e exceder 180 KB de HTML ou 12 KB de JS. Canonical `/` resolve no host da página única publicada; recomenda-se canonical absoluta ao definir domínio final. Não simula sitemap, avaliações nem garantia de ranking/citação por IA.
+
+Responses usa Standard, limite de 18.000 tokens/180 s e raciocínio low em GPTs compatíveis. Uso e briefing `design` são persistidos antes de validar/publicar no JSONB existente, sem migration. Não há repetição paga automática. `site_model_options` e `recommended_site_model` são retornados nas configurações; IDs personalizados continuam aceitos. Modelo recomendado: GPT-6.2 Sol; tarifas verificadas em 02/12/2026. Veja [comparação, fontes e resultados da amostra](../docs/site-generation-research-2026-12-02.md).
+
 API, worker e agendador do Virtualizze Prospector executados no mesmo processo Node.js. Desenvolvimento local com Node.js diretamente e produção na VPS com Docker.
 
 ## Desenvolvimento local

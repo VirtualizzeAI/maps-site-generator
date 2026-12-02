@@ -1,5 +1,7 @@
 # Frontend
 
+Em **Configurações → Integrações e sites**, o seletor de geração mostra modelos, indicação de custo/uso e tarifas Standard verificadas. Mantém identificador personalizado e preserva prompt, intervalo e demais opções ao trocar o modelo. O modelo da pesquisa continua definido em cada operação. O novo motor aplica briefing visual e requisitos de SEO/performance ao prompt salvo; novas gerações não refazem sites existentes. Comparação em [pesquisa de modelos](../docs/site-generation-research-2026-12-02.md).
+
 Interface Next.js do Virtualizze Prospector, organizada em `src/` por responsabilidade e domínio.
 
 ```text
