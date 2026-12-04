@@ -1,5 +1,7 @@
 # Frontend
 
+O menu **Prospecção de sites** reúne o fluxo de geração de sites. **Nova operação**, no cabeçalho, abre um modal compacto para escolher **Prospecção de sites** ou **Prospecção web** e então preencher o formulário correspondente. A seleção não inicia pesquisas. Administradores/operadores podem criar; visualizadores apenas consultam. O botão **Nova prospecção** da página web reutiliza o mesmo formulário.
+
 Em **Configurações → Integrações e sites**, o seletor de geração mostra modelos, indicação de custo/uso e tarifas Standard verificadas. Mantém identificador personalizado e preserva prompt, intervalo e demais opções ao trocar o modelo. O modelo da pesquisa continua definido em cada operação. O novo motor aplica briefing visual e requisitos de SEO/performance ao prompt salvo; novas gerações não refazem sites existentes. Comparação em [pesquisa de modelos](../docs/site-generation-research-2026-12-02.md).
 
 Interface Next.js do Virtualizze Prospector, organizada em `src/` por responsabilidade e domínio.
@@ -64,7 +66,7 @@ O layout inclui `ActionNotifications`, com notificações compactas no canto sup
 
 ## Operação avançada
 
-**Nova operação → Tipo de operação** mantém Padrão como opção inicial. Avançada habilita o seletor Luna (mais econômico), Sol (equilíbrio recomendado) e Astra (mais potente e caro), com referência de preços e explicação do custo da busca. O modelo vale só para a análise. A lista identifica tipo/modelo e o detalhe mostra fontes, motivos, confiança da IA, custo separado e uma seção de análises inconclusivas para conferência, sem geração/envio desses casos. O histórico da empresa mantém as evidências e o painel exibe o acumulado das análises avançadas.
+**Nova operação → Prospecção de sites → Tipo de operação** mantém Padrão como opção inicial. Avançada habilita o seletor Luna (mais econômico), Sol (equilíbrio recomendado) e Astra (mais potente e caro), com referência de preços e explicação do custo da busca. O modelo vale só para a análise. A lista identifica tipo/modelo e o detalhe mostra fontes, motivos, confiança da IA, custo separado e uma seção de análises inconclusivas para conferência, sem geração/envio desses casos. O histórico da empresa mantém as evidências e o painel exibe o acumulado das análises avançadas.
 
 ## Modal de análise e criação por empresa
 

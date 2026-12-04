@@ -5,11 +5,13 @@ import { SiteUsage, GenerationCostSummary, type SiteGenerationUsage, type Genera
 import { ProspectingOperationPage } from "@/features/prospecting/operation-page";
 import { ProspectingCrm } from "@/features/prospecting/crm";
 import {SiteModelSelector,type SiteModelOption} from "@/features/operations/site-model-selector";
+import { NewProspectingChooser, type ProspectingKind } from "@/features/operations/new-prospecting-chooser";
+import { NewWebProspecting } from "@/features/prospecting/new-web-prospecting";
 import { ProspectingModule } from "@/features/prospecting/prospecting-module";
 import { Dialog,Tabs } from "radix-ui";
 import {ProspectingPromptSettings} from "@/features/prospecting/prompt-settings";
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -150,12 +152,14 @@ const template =
 
 export function DashboardPage({initialView="overview",prospectingOperationId}:{initialView?:View;prospectingOperationId?:string}={}) {
   const router = useRouter();
+  const newButton = useRef<HTMLButtonElement>(null);
   const { collapsed: sidebarCollapsed, toggleCollapsed } = useSidebarCollapse();
   const [user, setUser] = useState<CurrentUser | null>(null),
     [view, setView] = useState<View>(initialView),
     [loading, setLoading] = useState(true),
     [menu, setMenu] = useState(false),
     [newOpen, setNewOpen] = useState(false);
+  const [newKind, setNewKind] = useState<ProspectingKind | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null),
     [operations, setOperations] = useState<Operation[]>([]),
     [companies, setCompanies] = useState<Company[]>([]),
@@ -219,7 +223,7 @@ export function DashboardPage({initialView="overview",prospectingOperationId}:{i
   if (!user || !org || !token) return null;
   const nav: [View, string, React.ElementType][] = [
     ["overview", "Visão geral", Gauge],
-    ["operations", "Operações", Activity],
+    ["operations", "Prospecção de sites", Activity],
     ["companies", "Empresas", Building2],
     ["prospecting", "Prospecção web", Globe2],
     ["prospecting-crm", "CRM prospecção", KanbanSquare],
@@ -319,21 +323,22 @@ export function DashboardPage({initialView="overview",prospectingOperationId}:{i
       <main
         className={`min-h-screen transition-[margin] duration-200 ${sidebarCollapsed ? "lg:ml-20" : "lg:ml-64"}`}
       >
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-white/90 px-5 backdrop-blur lg:px-8">
-          <button className="lg:hidden" onClick={() => setMenu(true)}>
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b bg-white/90 px-3 sm:px-5 backdrop-blur lg:px-8">
+          <button aria-label="Abrir menu" className="shrink-0 lg:hidden" onClick={() => setMenu(true)}>
             <Menu />
           </button>
-          <div>
-            <h1 className="font-semibold">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-sm font-semibold sm:text-base">
               {nav.find((n) => n[0] === view)?.[1]}
             </h1>
             <p className="hidden text-xs text-slate-500 sm:block">
               {org.name} · Supabase
             </p>
           </div>
-          {view!=="prospecting"&&view!=="prospecting-crm"&&<button
+          {org.role!=="viewer"&&<button
+            ref={newButton}
             onClick={() => setNewOpen(true)}
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+            className="flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white sm:px-4 sm:text-sm"
           >
             <Play size={16} />
             Nova operação
@@ -398,13 +403,16 @@ export function DashboardPage({initialView="overview",prospectingOperationId}:{i
           )}
         </div>
       </main>
-      {newOpen && (
+      {newOpen && <NewProspectingChooser close={() => setNewOpen(false)} returnFocus={() => newButton.current?.focus()} select={(kind) => {setNewOpen(false);setNewKind(kind);}} />}
+      {newKind === "web" && <NewWebProspecting org={org.id} token={token} canCreate={org.role !== "viewer"} close={() => setNewKind(null)} returnFocus={() => newButton.current?.focus()} />}
+      {newKind === "sites" && (
         <NewOperation
           org={org.id}
           token={token}
-          close={() => setNewOpen(false)}
+          close={() => setNewKind(null)}
+          returnFocus={() => newButton.current?.focus()}
           done={() => {
-            setNewOpen(false);
+            setNewKind(null);
             refresh(user, token);
             setView("operations");
           }}
@@ -510,7 +518,7 @@ function Overview({
         </section>
       )}
       <section className="mt-6">
-        <h2 className="mb-3 font-semibold">Operações recentes</h2>
+        <h2 className="mb-3 font-semibold">Prospecções de sites recentes</h2>
         <OperationTable
           rows={operations.slice(0, 6)}
           refresh={refresh}
@@ -532,7 +540,7 @@ function Operations({
   return (
     <>
       <div className="mb-5">
-        <h2 className="text-xl font-bold">Histórico de operações</h2>
+        <h2 className="text-xl font-bold">Histórico de prospecções de sites</h2>
         <p className="text-sm text-slate-500">
           Execuções manuais e agendadas, com contadores persistidos.
         </p>
@@ -843,7 +851,7 @@ function CompanyDetails({company}:{company:Company}) {
             {company.social_links.map((url,i)=><a key={url} href={url} target="_blank" rel="noreferrer" className="text-blue-600">Rede social {i+1}</a>)}
           </div>
         </section>
-        <section className="mt-6 border-t pt-4"><h3 className="font-semibold text-slate-900">Operações, análises e custos</h3>
+        <section className="mt-6 border-t pt-4"><h3 className="font-semibold text-slate-900">Sites, análises e custos</h3>
           <div className="mt-3 space-y-4">{company.operations.map(op=><section key={op.id} className="rounded-xl border border-slate-200 p-4">
             <Link href={`/operations/${op.id}`} className="text-sm font-semibold text-blue-700 hover:underline">{op.niche} em {op.city}</Link>
             <p className="mt-1 text-xs text-slate-500">{labels[op.status]||op.status} · {new Date(op.listed_at).toLocaleString("pt-BR")}</p>
@@ -1042,6 +1050,7 @@ function Team({
     [success, setSuccess] = useState("");
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     if (!canManage || busy) return;
     setError("");
     setSuccess("");
@@ -1352,11 +1361,13 @@ function NewOperation({
   token,
   close,
   done,
+  returnFocus,
 }: {
   org: string;
   token: string;
   close: () => void;
   done: () => void;
+  returnFocus: () => void;
 }) {
   const notify = useActionNotification();
   const [form, setForm] = useState({
@@ -1383,7 +1394,7 @@ function NewOperation({
           : undefined,
       });
       done();
-      notify({ variant: "success", title: created.status === "scheduled" ? "Operação agendada" : "Operação criada", description: "Acompanhe o andamento na aba Operações." });
+      notify({ variant: "success", title: created.status === "scheduled" ? "Operação agendada" : "Operação criada", description: "Acompanhe o andamento em Prospecção de sites." });
     } catch (c) {
       setError(c instanceof Error ? c.message : "Falha ao criar");
       notify({ variant: "error", title: "Não foi possível criar a operação", description: c instanceof Error ? c.message : "Verifique os dados e tente novamente." });
@@ -1391,28 +1402,25 @@ function NewOperation({
     }
   }
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/40"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
+    <Dialog.Root open onOpenChange={(open) => {if (!open && !busy) close();}}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/40" />
+        <Dialog.Content onCloseAutoFocus={(e) => {e.preventDefault();returnFocus();}} className="fixed right-0 top-0 z-[51] h-dvh w-full max-w-lg overflow-y-auto bg-white p-6 shadow-2xl outline-none">
       <form
         onSubmit={submit}
-        className="h-full w-full max-w-lg overflow-y-auto bg-white p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold">Nova operação</h2>
-            <p className="text-sm text-slate-500">
+            <Dialog.Title className="text-xl font-bold">Nova prospecção de sites</Dialog.Title>
+            <Dialog.Description className="text-sm text-slate-500">
               Execute agora ou programe para depois.
-            </p>
+            </Dialog.Description>
           </div>
-          <button type="button" onClick={close}>
+          <Dialog.Close type="button" disabled={busy} aria-label="Fechar nova prospecção de sites">
             <X />
-          </button>
+          </Dialog.Close>
         </div>
-        <div className="mt-8 space-y-5">
+        <fieldset disabled={busy} className="mt-8 space-y-5">
           <label className="block text-sm">Tipo de operação
             <select value={form.analysis_mode} onChange={e=>setForm({...form,analysis_mode:e.target.value as "standard"|"advanced"})} className="mt-2 w-full rounded-xl border px-4 py-3">
               <option value="standard">Padrão — análise atual</option><option value="advanced">Avançada — pesquisa na internet com IA</option>
@@ -1503,9 +1511,11 @@ function NewOperation({
             )}
             Criar operação
           </button>
-        </div>
+        </fieldset>
       </form>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 function Field({
