@@ -1,7 +1,10 @@
 import type { OperationCompany } from "./types.js";
 
 export interface SiteGenerationUsage {
-  design?: ReturnType<typeof import("./site-design.js").siteDesignBrief>;
+  design?: ReturnType<typeof import("./site-design.js").siteDesignBrief> | import("./site-identity.js").SiteIdentity;
+  images?: import("./site-assets.js").SiteImage[];
+  steps?: {kind:"identity"|"image"|"html";usage:SiteGenerationUsage}[];
+  image_pricing?: {text_input:number;image_input:number;image_output:number;checked_at:string;source:string};
   source: "openai" | "mock";
   model: string;
   response_id: string | null;
@@ -55,6 +58,23 @@ export function siteUsage(response: Record<string, unknown>, requestedModel: str
 
 export function mockSiteUsage(): SiteGenerationUsage {
   return {...siteUsage({usage:{input_tokens:0,output_tokens:0}}, "mock"), source:"mock", estimated_cost_usd:0};
+}
+
+export function imageSiteUsage(response:Record<string,unknown>,model:string):SiteGenerationUsage{
+ const usage=object(response.usage),details=object(usage.input_tokens_details);
+ const input=tokens(usage.input_tokens),output=tokens(usage.output_tokens),text=tokens(details.text_tokens),image=tokens(details.image_tokens);
+ const supported=model==="gpt-image-2.6-flare";
+ const pricing=supported?{text_input:5,image_input:8,image_output:30,checked_at:"2026-12-04",source:"https://developers.openai.com/api/docs/models/gpt-image-2.6-flare"}:undefined;
+ const valid=input!==null&&output!==null&&text!==null&&image!==null&&text+image===input;
+ const cost=valid&&pricing?(text*pricing.text_input+image*pricing.image_input+output*pricing.image_output)/1e6:null;
+ return {...siteUsage(response,model),cached_input_tokens:0,cache_write_tokens:0,reasoning_tokens:0,pricing:null,image_pricing:pricing,estimated_cost_usd:cost===null?null:Number(cost.toFixed(10))};
+}
+
+export function combineSiteUsage(steps:NonNullable<SiteGenerationUsage["steps"]>,model:string,design?:SiteGenerationUsage["design"],images?:SiteGenerationUsage["images"]):SiteGenerationUsage{
+ const latest=steps.at(-1)?.usage||siteUsage({},model);
+ const sum=(key:"input_tokens"|"output_tokens"|"total_tokens"|"cached_input_tokens"|"cache_write_tokens"|"reasoning_tokens"|"estimated_cost_usd")=>steps.some(s=>s.usage[key]===null)?null:steps.reduce((n,s)=>n+(s.usage[key]||0),0);
+ const cost=sum("estimated_cost_usd");
+ return {...latest,model,design,images,steps:steps.map(s=>({...s})),pricing:null,input_tokens:sum("input_tokens"),output_tokens:sum("output_tokens"),total_tokens:sum("total_tokens"),cached_input_tokens:sum("cached_input_tokens"),cache_write_tokens:sum("cache_write_tokens"),reasoning_tokens:sum("reasoning_tokens"),estimated_cost_usd:cost===null?null:Number(cost.toFixed(10))};
 }
 
 export function summarizeSiteUsage(links: Pick<OperationCompany, "site_generation_usage" | "generated_site_url">[]) {

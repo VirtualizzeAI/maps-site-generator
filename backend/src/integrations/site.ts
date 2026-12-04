@@ -3,10 +3,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config, sitesDir } from "../config.js";
 import { normalizeText } from "../normalization.js";
-import { siteUsage, mockSiteUsage, type SiteGenerationUsage } from "../site-usage.js";
+import { siteUsage, mockSiteUsage, combineSiteUsage, type SiteGenerationUsage } from "../site-usage.js";
 import { siteGenerationInput } from "../site-prompt.js";
-import {siteDesignBrief} from "../site-design.js";
 import {prepareSiteDocument} from "../site-document.js";
+import {generateSiteIdentity,type SiteIdentity} from "../site-identity.js";
+import {generateSiteImages} from "./site-images.js";
+import {loadSiteAssets,type SiteAsset,type SiteCreative} from "../site-assets.js";
 import type { IntegrationSettings, SearchCandidate } from "../types.js";
 
 const escape=(value:string)=>value.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]!));
@@ -33,13 +35,13 @@ export function publicDeploymentUrl(deployment:VercelDeployment,projectName:stri
   return absoluteUrl(alias||`${projectName}.vercel.app`);
 }
 
-export async function publishToVercel(slug:string,html:string,token:string,fetcher:typeof fetch=fetch){
+export async function publishToVercel(slug:string,html:string,token:string,fetcher:typeof fetch=fetch,assets:SiteAsset[]=[]){
   const response=await fetcher("https://api.vercel.com/v13/deployments",{
     method:"POST",
     headers:vercelHeaders(token),
     body:JSON.stringify({
       name:slug,
-      files:[{file:"index.html",data:html}],
+      files:[{file:"index.html",data:html},...assets.map(asset=>({file:asset.file,data:asset.data.toString("base64"),encoding:"base64"}))],
       projectSettings:{framework:null},
       target:"production",
     }),
@@ -80,8 +82,9 @@ export async function publishToVercel(slug:string,html:string,token:string,fetch
   return {url,deploymentId:deployment.id,slug};
 }
 
-export async function createSite(candidate:SearchCandidate,integration:IntegrationSettings,onUsage?:(usage:SiteGenerationUsage)=>Promise<void>){
+export async function createSite(candidate:SearchCandidate,integration:IntegrationSettings,onUsage?:(usage:SiteGenerationUsage)=>Promise<void>,recentDesigns:NonNullable<SiteGenerationUsage["design"]>[]=[]){
   let html:string;
+  let assets:SiteAsset[]=[],creative:SiteCreative|undefined;
   if(config.mode==="mock"){
     await onUsage?.(mockSiteUsage());
     const name=escape(candidate.name),category=escape(candidate.category),city=escape(candidate.city),address=escape(candidate.address||candidate.city),phone=(candidate.phone||"").replace(/\D/g,"");
@@ -89,19 +92,29 @@ export async function createSite(candidate:SearchCandidate,integration:Integrati
   }else{
     const key=integration.openai_api_key||config.openaiApiKey;if(!key)throw new Error("OPENAI_API_KEY não configurada");
     const model=integration.openai_model||config.openaiModel;
-    const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},signal:AbortSignal.timeout(180000),body:JSON.stringify({model,store:false,service_tier:"default",max_output_tokens:18000,...(/^gpt-6(?:[.-]|$)/.test(model)?{reasoning:{effort:"low"}}:{}),...siteGenerationInput(candidate,integration.site_generation_prompt)})});
+    const steps:NonNullable<SiteGenerationUsage["steps"]>=[];
+    let identity:SiteIdentity|undefined;
+    const record=async(kind:"identity"|"image"|"html",usage:SiteGenerationUsage)=>{steps.push({kind,usage});await onUsage?.(combineSiteUsage(steps,model,identity,creative?.images));};
+    identity=await generateSiteIdentity(candidate,model,key,integration.site_generation_prompt,usage=>record("identity",usage),recentDesigns);
+    await onUsage?.(combineSiteUsage(steps,model,identity));
+    const media=await generateSiteImages(identity,key,usage=>record("image",usage));
+    creative={identity,images:media.images};
+    await onUsage?.(combineSiteUsage(steps,model,identity,creative.images));
+    assets=[...await loadSiteAssets(candidate,creative),...media.assets];
+    const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},signal:AbortSignal.timeout(240000),body:JSON.stringify({model,store:false,service_tier:"default",max_output_tokens:22000,...(/^gpt-6(?:[.-]|$)/.test(model)?{reasoning:{effort:"medium"}}:{}),...siteGenerationInput(candidate,integration.site_generation_prompt,creative)})});
     if(!response.ok)throw new Error(`OpenAI retornou ${response.status}`);
     const body=await response.json() as Record<string,unknown> & {output_text?:string;output?:Array<{content?:Array<{text?:string}>}>};
     // Preserva o consumo mesmo se o HTML ou a publicação falharem depois.
-    await onUsage?.({...siteUsage(body,model),design:siteDesignBrief(candidate)});
+    await record("html",siteUsage(body,model));
     if(body.status&&body.status!=="completed")throw new Error("A geração do site não foi concluída. O consumo disponível foi preservado.");
     html=(body.output_text||body.output?.flatMap(item=>item.content||[]).map(item=>item.text||"").join("")||"").replace(/^```(?:html)?\s*|\s*```$/gi,"");if(!html.toLowerCase().includes("<html"))throw new Error("A IA não retornou HTML válido");
   }
   // Metadados factuais e verificações valem também quando há prompt personalizado.
-  html=prepareSiteDocument(html,candidate);
+  html=prepareSiteDocument(html,candidate,{validateDesign:config.mode!=="mock",creative});
   const slug=`${slugify(candidate.name)}-${randomUUID().slice(0,8)}`,dir=path.join(sitesDir,slug),file=path.join(dir,"index.html");await mkdir(dir,{recursive:true});await writeFile(file,html,"utf8");
+  for(const asset of assets){const target=path.join(dir,asset.file);await mkdir(path.dirname(target),{recursive:true});await writeFile(target,asset.data);}
   if(config.mode==="mock")return {url:`${config.publicApiUrl}/generated/${slug}/`,deploymentId:null,slug};
   const token=integration.vercel_token||config.vercelToken;
   if(!token)throw new Error("VERCEL_TOKEN não configurado");
-  return publishToVercel(slug,html,token);
+  return publishToVercel(slug,html,token,fetch,assets);
 }

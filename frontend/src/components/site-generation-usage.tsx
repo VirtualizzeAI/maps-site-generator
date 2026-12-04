@@ -1,4 +1,5 @@
 export interface SiteGenerationUsage {
+  steps?: {kind:"identity"|"image"|"html";usage:{model:string;total_tokens:number|null;estimated_cost_usd:number|null}}[];
   source: "openai" | "mock";
   model: string;
   input_tokens: number | null;
@@ -30,6 +31,7 @@ export function SiteUsage({usage}: {usage?: SiteGenerationUsage | null}) {
     <p>Cache lido: {count(usage.cached_input_tokens)} · Cache gravado: {count(usage.cache_write_tokens)}</p>
     <p>Raciocínio: {count(usage.reasoning_tokens)} (já incluído na saída)</p>
     <p className="font-semibold">Custo estimado: {usage.estimated_cost_usd === null ? "Indisponível para esta geração" : cost(usage.estimated_cost_usd)}</p>
+    {!!usage.steps?.length && <details className="pt-1"><summary className="cursor-pointer font-medium">Consumo por etapa</summary><ul className="mt-2 space-y-1">{usage.steps.map((step,i)=><li key={i}>{step.kind==="identity"?"Identidade visual":step.kind==="image"?"Imagem gerada":"Montagem do site"} · {step.usage.model} · {count(step.usage.total_tokens)} tokens · {step.usage.estimated_cost_usd===null?"custo indisponível":cost(step.usage.estimated_cost_usd)}</li>)}</ul></details>}
   </div>;
 }
 

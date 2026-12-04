@@ -1,5 +1,6 @@
 import { processProspectingOperation } from "./prospecting-worker.js";
 import { config } from "./config.js";
+import {recentSiteDesigns} from "./site-design.js";
 import { id, now } from "./auth.js";
 import { analyzeAdvanced } from "./integrations/advanced-analyzer.js";
 import { analyzePresence } from "./integrations/analyzer.js";
@@ -411,7 +412,7 @@ async function generateAndDeliver(operationId:string,prepared:{company:Company;l
         link.updated_at = now();
         db.events.push(event(link.organization_id, operationId, "site_generation_usage_recorded", {model: usage.model, total_tokens: usage.total_tokens, estimated_cost_usd: usage.estimated_cost_usd}, link.id));
       });
-    }),
+    },recentSiteDesigns(store.snapshot().operationCompanies,prepared.company.organization_id,prepared.linkId)),
       currentOperation = store
         .snapshot()
         .operations.find((item) => item.id === operationId)!;
