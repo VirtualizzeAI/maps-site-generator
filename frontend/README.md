@@ -2,7 +2,7 @@
 
 O menu **Prospecção de sites** reúne o fluxo de geração de sites. **Nova operação**, no cabeçalho, abre um modal compacto para escolher **Prospecção de sites** ou **Prospecção web** e então preencher o formulário correspondente. A seleção não inicia pesquisas. Administradores/operadores podem criar; visualizadores apenas consultam. O botão **Nova prospecção** da página web reutiliza o mesmo formulário.
 
-Em **Configurações → Integrações e sites**, o seletor de geração mostra modelos, indicação de custo/uso e tarifas Standard verificadas. Mantém identificador personalizado e preserva prompt, intervalo e demais opções ao trocar o modelo. O modelo da pesquisa continua definido em cada operação. O novo motor aplica briefing visual e requisitos de SEO/performance ao prompt salvo; novas gerações não refazem sites existentes. Comparação em [pesquisa de modelos](../docs/site-generation-research-2026-12-02.md).
+Em **Configurações → Integrações e sites**, o seletor de geração mostra modelos, indicação de custo/uso e tarifas Standard verificadas. Mantém identificador personalizado e preserva prompt, intervalo e demais opções ao trocar o modelo. O modelo da pesquisa continua definido em cada operação. Cada geração real cria uma identidade visual própria, gera duas imagens ilustrativas por IA e monta o HTML com o prompt salvo e requisitos de SEO/performance. Fotos e fontes são publicadas junto do site. O custo total inclui identidade, imagens e HTML, com detalhes em **Consumo por etapa**; registros antigos continuam compatíveis. Novas gerações não refazem sites existentes. Comparação em [pesquisa de modelos](../docs/site-generation-research-2026-12-02.md).
 
 Interface Next.js do Virtualizze Prospector, organizada em `src/` por responsabilidade e domínio.
 
