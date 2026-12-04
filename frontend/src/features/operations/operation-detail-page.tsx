@@ -187,7 +187,7 @@ export function OperationDetailPage({ operationId }: { operationId: string }) {
             Visão geral
           </Nav>
           <Nav href="/" icon={Globe2} active collapsed={sidebarCollapsed}>
-            Operações
+            Prospecção de sites
           </Nav>
           <Nav href="/" icon={Building2} collapsed={sidebarCollapsed}>
             Empresas

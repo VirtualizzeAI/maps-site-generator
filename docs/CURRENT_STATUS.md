@@ -1,6 +1,12 @@
 # Estado atual do Maps Site Generator
 
-Última revisão: 2 de dezembro de 2026.
+Última revisão: 4 de dezembro de 2026.
+
+## Prospecção de sites e seleção no cabeçalho
+
+- Menu Operações renomeado para Prospecção de sites, incluindo título/histórico e navegação do detalhe. O botão Nova operação no cabeçalho abre um modal compacto com Prospecção de sites e Prospecção web; escolher uma opção apenas abre o formulário correspondente. Disponível também nas páginas de prospecção web, CRM e configurações para administradores/operadores; visualizadores consultam sem criação.
+- Formulário web compartilhado com o botão Nova prospecção existente, preservando campos, seleção de dados, validação, notificações e navegação para o detalhe após sucesso. Formulário de sites mantém análise padrão/avançada, agendamento e aprovação, com diálogo acessível, Escape, foco e bloqueio durante envio. Rotas, API, dados, worker e integrações mantidos.
+- Validação: lint/build frontend; navegador com APIs simuladas para renomeação, modal compacto, escolha sem POST, formulários e endpoints corretos, validação, falhas/nova tentativa, redirecionamento, cancelamento/foco, demais rotas e perfis, desktop e celular de 320/375 px. Nenhuma pesquisa, site ou mensagem real executada; sem alterações no backend.
 
 ## Sites com briefing próprio, metadados e modelo atualizado
 
