@@ -12,7 +12,7 @@ import {config,sitesDir} from "../src/config.js";
 import {identity,identityResponse,imageResponse,generatedHtml,fixtureImage} from "./fixtures/site-generator.js";
 import type {SearchCandidate,IntegrationSettings} from "../src/types.js";
 const company:SearchCandidate={name:"Clínica Aurora",city:"Recife",category:"Estética feminina",address:"Rua Exemplo, 10",phone:"5581999990000",other_phones:[],email:null,website:null,maps_url:null,social_links:[],source_id:null,raw_data:{}};
-const creative:SiteCreative={identity:{...identity,font_pair:"cormorant-manrope",hero_orientation:"landscape",version:4,seed:"fixture"},images:[{role:"hero",src:"assets/hero.webp",width:800,height:800,alt:"Ilustração",source:"generated",model:"gpt-image-2.6-flare"},{role:"detail",src:"assets/detail.webp",width:800,height:800,alt:"Ilustração",source:"generated",model:"gpt-image-2.6-flare"}]};
+const creative:SiteCreative={identity:{...identity,font_pair:"cormorant-manrope",hero_orientation:"landscape",version:5,seed:"fixture"},images:[{role:"hero",src:"assets/hero.webp",width:800,height:800,alt:"Ilustração",source:"generated",model:"gpt-image-2.6-flare"},{role:"detail",src:"assets/detail.webp",width:800,height:800,alt:"Ilustração",source:"generated",model:"gpt-image-2.6-flare"}]};
 const settings={openai_api_key:"fixture",openai_model:"gpt-6.2-sol",vercel_token:"fixture"} as IntegrationSettings;
 const mode=config.mode;
 afterEach(()=>{config.mode=mode;vi.unstubAllGlobals();});
@@ -69,12 +69,12 @@ describe("geração autônoma de identidade e imagens",()=>{
    const body=JSON.parse(String(fetcher.mock.calls[4]![1]!.body));
    expect(body.files.some((f:{file:string;encoding?:string})=>f.file==="assets/hero.webp"&&f.encoding==="base64")).toBe(true);
    for(const sent of body.files.filter((f:{file:string})=>f.file.startsWith("assets/")))expect(Buffer.from(sent.data,"base64")).toEqual(await readFile(path.join(sitesDir,site.slug,sent.file)));
-   const saved=recorded.mock.calls.at(-1)![0] as unknown as ReturnType<typeof combineSiteUsage>;expect(saved.steps).toHaveLength(4);expect(saved.estimated_cost_usd).toBe(0.0654);expect(saved.design).toMatchObject({version:4});expect(saved.images).toHaveLength(2);
+   const saved=recorded.mock.calls.at(-1)![0] as unknown as ReturnType<typeof combineSiteUsage>;expect(saved.steps).toHaveLength(4);expect(saved.estimated_cost_usd).toBe(0.0654);expect(saved.design).toMatchObject({version:5});expect(saved.images).toHaveLength(2);
    expect(recorded.mock.invocationCallOrder.at(-1)!).toBeLessThan(fetcher.mock.invocationCallOrder[4]!);expect(fetcher).toHaveBeenCalledTimes(7);
   }finally{await rm(path.join(sitesDir,site.slug),{recursive:true,force:true});}
  });
  it("uma falha de imagem mantém o custo e briefing já pagos sem publicar ou enviar",async()=>{
   config.mode="real";const fetcher=vi.fn().mockResolvedValueOnce(identityResponse()).mockResolvedValueOnce(new Response("{}",{status:403}));vi.stubGlobal("fetch",fetcher);const recorded=vi.fn(async()=>{});
-  await expect(createSite(company,settings,recorded)).rejects.toThrow("HTTP 403");expect(fetcher).toHaveBeenCalledTimes(2);expect(recorded.mock.calls.at(-1)![0]).toMatchObject({estimated_cost_usd:0.0022,design:{version:4}});
+  await expect(createSite(company,settings,recorded)).rejects.toThrow("HTTP 403");expect(fetcher).toHaveBeenCalledTimes(2);expect(recorded.mock.calls.at(-1)![0]).toMatchObject({estimated_cost_usd:0.0022,design:{version:5}});
  });
 });

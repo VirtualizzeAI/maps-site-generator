@@ -1,4 +1,5 @@
 export interface SiteGenerationUsage {
+  design?: {version:number;concept?:string;signature?:string;motion_story?:string;chapters?:{title:string;purpose:string;composition:string}[]};
   steps?: {kind:"identity"|"image"|"html";usage:{model:string;total_tokens:number|null;estimated_cost_usd:number|null}}[];
   source: "openai" | "mock";
   model: string;
@@ -32,6 +33,7 @@ export function SiteUsage({usage}: {usage?: SiteGenerationUsage | null}) {
     <p>Raciocínio: {count(usage.reasoning_tokens)} (já incluído na saída)</p>
     <p className="font-semibold">Custo estimado: {usage.estimated_cost_usd === null ? "Indisponível para esta geração" : cost(usage.estimated_cost_usd)}</p>
     {!!usage.steps?.length && <details className="pt-1"><summary className="cursor-pointer font-medium">Consumo por etapa</summary><ul className="mt-2 space-y-1">{usage.steps.map((step,i)=><li key={i}>{step.kind==="identity"?"Identidade visual":step.kind==="image"?"Imagem gerada":"Montagem do site"} · {step.usage.model} · {count(step.usage.total_tokens)} tokens · {step.usage.estimated_cost_usd===null?"custo indisponível":cost(step.usage.estimated_cost_usd)}</li>)}</ul></details>}
+    {usage.design?.signature&&<details className="pt-2"><summary className="cursor-pointer font-medium">Direção de arte e movimento · v{usage.design.version}</summary><div className="mt-2 space-y-3"><p>{usage.design.concept}</p><p><b>Assinatura visual:</b> {usage.design.signature}</p><p><b>Coreografia:</b> {usage.design.motion_story}</p><ol className="list-inside list-decimal space-y-2">{usage.design.chapters?.map((chapter,i)=><li key={i}><b>{chapter.title}</b> · {chapter.purpose}<p className="mt-1">{chapter.composition}</p></li>)}</ol></div></details>}
   </div>;
 }
 

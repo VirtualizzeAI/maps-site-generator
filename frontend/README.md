@@ -92,3 +92,5 @@ Novos relatórios incluem **CNPJ e dados cadastrais** e **Sócios e fundadores �
 **Configurações → Prospecção web** (`/settings`) tem editor do prompt, contador, restauração e salvamento separado das integrações/sites. Apenas administradores alteram; demais perfis consultam. Troca de abas preserva rascunhos; restauração só preenche o editor até confirmar Salvar prompt. Atualização parcial não muda credenciais, Evolution ou modo de teste. Pesquisas já iniciadas/resultados anteriores não são refeitos.
 
 Menus laterais usam navegação com rolagem própria, cabeçalho e cartão de usuário sem sobreposição; mantém Configurações acessível em telas curtas, menu recolhido e celular. O detalhe de operações de sites também aponta Configurações para `/settings`.
+
+No laboratório, a prévia executa apenas o motor de rolagem fornecido pelo backend, em iframe `sandbox="allow-scripts"` sem `allow-same-origin`. Contatos externos continuam desativados. A auditoria de consumo permite expandir assinatura visual, coreografia e roteiro de cada geração v5.

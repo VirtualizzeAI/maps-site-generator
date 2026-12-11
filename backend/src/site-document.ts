@@ -2,6 +2,7 @@ import {parse,parseFragment,serialize,type DefaultTreeAdapterMap} from "parse5";
 import {normalizePhone} from "./normalization.js";
 import type {SearchCandidate} from "./types.js";
 import {siteAssetManifest,siteFontStyles,type SiteCreative} from "./site-assets.js";
+import {siteMotionMarkup,SITE_MOTION_SCRIPT} from "./site-motion.js";
 type Node=DefaultTreeAdapterMap["node"];
 type Element=DefaultTreeAdapterMap["element"];
 const attr=(node:Element,name:string)=>node.attrs.find(a=>a.name===name)?.value||"";
@@ -33,7 +34,7 @@ export function prepareSiteDocument(html:string,candidate:SearchCandidate,option
   if(node.tagName==="base"||node.tagName==="title"||node.tagName==="link"&&/^(canonical|alternate)$/i.test(attr(node,"rel")))detach(node);
   if(node.tagName==="meta"&&(attr(node,"charset")||/^(description|viewport|robots|twitter:.*)$/i.test(attr(node,"name"))||/^og:/i.test(attr(node,"property"))))detach(node);
  }
- if(scriptBytes>12000)throw new Error("O JavaScript excede o limite de 12 KB");
+ if(scriptBytes+(options.validateDesign?Buffer.byteLength(SITE_MOTION_SCRIPT):0)>12000)throw new Error("O JavaScript excede o limite de 12 KB");
  if(options.validateDesign)validateSiteDesign(doc,candidate,options.creative);
  root.attrs=root.attrs.filter(a=>a.name!=="lang");root.attrs.push({name:"lang",value:"pt-BR"});
  const title=`${candidate.name} | ${candidate.city}`,description=`Conheça ${candidate.name}, ${candidate.category.toLowerCase()} em ${candidate.city}. Confira as informações de localização e as formas de contato disponíveis.`;
@@ -42,6 +43,7 @@ export function prepareSiteDocument(html:string,candidate:SearchCandidate,option
  const json=JSON.stringify(business).replace(/</g,"\\u003c");
  const metadata=`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta name="twitter:card" content="summary"><script type="application/ld+json">${json}</script>`;
  const fragment=parseFragment(metadata+(options.validateDesign?`<style>${siteFontStyles(candidate,options.creative)}</style>`:""));for(const node of fragment.childNodes){node.parentNode=head;head.childNodes.push(node);}
+ if(options.validateDesign){const body=nodes.find(n=>n.tagName==="body")!;for(const node of parseFragment(siteMotionMarkup()).childNodes){node.parentNode=body;body.childNodes.push(node);}}
  let result=serialize(doc);if(!/^<!doctype/i.test(result))result="<!doctype html>"+result;
  if(Buffer.byteLength(result)>180*1024)throw new Error("O documento final excede o limite de 180 KB");
  return result;
@@ -53,6 +55,14 @@ export function validateSiteDesign(doc:Node,candidate:SearchCandidate,creative?:
  const files=new Set([...manifest.images,...manifest.fonts].map(a=>a.src));
  const images=nodes.filter(n=>n.tagName==="img");
  if(!nodes.some(n=>n.tagName==="header")||!nodes.some(n=>n.tagName==="footer")||nodes.filter(n=>n.tagName==="h2").length<3)throw new Error("O site não entregou a estrutura comercial completa; revise a geração");
+ if(creative?.identity.version===5){
+  if(nodes.some(n=>["form","input","textarea","button"].includes(n.tagName)||n.tagName==="script"&&attr(n,"type")!=="application/ld+json"||n.attrs.some(a=>a.name.startsWith("on"))))throw new Error("O site contém controles ou scripts não previstos na experiência de navegação; consumo preservado");
+  const reveals=nodes.filter(n=>["settle","slide","soft"].includes(attr(n,"data-reveal"))&&!documentElements(n).some(e=>e.tagName==="h1"));
+  const scroll=nodes.some(n=>n.tagName==="img"&&["zoom","pan"].includes(attr(n,"data-scroll")));
+  const hover=nodes.some(n=>attr(n,"data-hover")==="image"&&documentElements(n).some(e=>e.tagName==="img"&&!attr(e,"data-scroll")));
+  const navigation=nodes.some(n=>n.attrs.some(a=>a.name==="data-nav")&&documentElements(n).some(e=>e.tagName==="a"&&/^#[^\s#]+$/.test(attr(e,"href"))&&nodes.some(t=>attr(t,"id")===attr(e,"href").slice(1))));
+  if(reveals.length<3||!scroll||!hover||!navigation)throw new Error("O site não integrou a coreografia de movimento e navegação exigida; consumo preservado");
+ }
  for(const image of images){
   if(!files.has(attr(image,"src"))||attr(image,"srcset")||!Number.isFinite(Number(attr(image,"width")))||!Number.isFinite(Number(attr(image,"height")))||Number(attr(image,"width"))<=0||Number(attr(image,"height"))<=0||!image.attrs.some(a=>a.name==="alt"))throw new Error("O site contém imagem não fornecida ou sem dimensões/descrição");
  }

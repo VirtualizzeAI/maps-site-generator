@@ -14,7 +14,7 @@ export function siteDesignBrief(candidate:SearchCandidate){
   "Explore uma marca contemporânea com tipografia sans expressiva, bloco de cor e foto fora do eixo; navegação precisa e conteúdo em faixas com densidade alternada. Não use uma página inteiramente creme com serifas finas.",
   "Explore uma direção de revista boutique com contraste escuro/claro, fotografia vertical em moldura e título escalonado; contato integrado de forma compacta. Fotografia com enquadramento e cenário diferentes de outros projetos recentes.",
  ];
- return {version:4 as const,seed:hash.slice(0,12),segment:candidate.category,typography:{id:"manrope"},direction:"Crie uma identidade individual a partir da empresa, do segmento e das preferências; não selecione um template ou uma combinação de cores aleatória.",creative_constraint:explorations[parseInt(hash.slice(0,4),16)%explorations.length]!};
+ return {version:5 as const,seed:hash.slice(0,12),segment:candidate.category,typography:{id:"manrope"},direction:"Crie uma identidade individual a partir da empresa, do segmento e das preferências; não selecione um template ou uma combinação de cores aleatória.",creative_constraint:explorations[parseInt(hash.slice(0,4),16)%explorations.length]!};
 }
 
 export function recentSiteDesigns(links:Pick<OperationCompany,"id"|"organization_id"|"updated_at"|"site_generation_usage">[],organizationId:string,excludeId:string){

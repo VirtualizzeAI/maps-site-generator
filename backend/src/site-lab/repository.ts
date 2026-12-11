@@ -3,6 +3,7 @@ import {database} from "../database.js";
 import {ApiError,id} from "../auth.js";
 import type {SiteGenerationUsage} from "../site-usage.js";
 import type {LabTest,LabInput,LabArtifact} from "./types.js";
+import {SITE_DESIGN_VERSION} from "../site-design-playbook.js";
 
 async function event(client:PoolClient,test:LabTest,kind:string,payload:Record<string,unknown>={}){
  await client.query("insert into public.events(id,organization_id,actor_id,event_type,payload) values($1,$2,$3,$4,$5)",[id(),test.organization_id,test.created_by,kind,JSON.stringify({site_lab_test_id:test.id,...payload})]);
@@ -13,8 +14,8 @@ export const labRepository={
   const client=await database().connect();
   try{
    await client.query("begin");
-   const result=await client.query<LabTest>(`insert into public.site_lab_tests(id,organization_id,created_by,request_id,name,niche,city,model,prompt,status,stage)
-    values($1,$2,$3,$4,$5,$6,$7,$8,$9,'queued','Aguardando geração') on conflict(organization_id,request_id) do nothing returning *`,[id(),input.organization_id,userId,input.request_id,input.name,input.niche,input.city,input.model,input.prompt]);
+   const result=await client.query<LabTest>(`insert into public.site_lab_tests(id,organization_id,created_by,request_id,name,niche,city,model,prompt,status,stage,engine_version)
+    values($1,$2,$3,$4,$5,$6,$7,$8,$9,'queued','Aguardando geração',$10) on conflict(organization_id,request_id) do nothing returning *`,[id(),input.organization_id,userId,input.request_id,input.name,input.niche,input.city,input.model,input.prompt,SITE_DESIGN_VERSION]);
    let test=result.rows[0];
    if(!test){test=(await client.query<LabTest>("select * from public.site_lab_tests where organization_id=$1 and request_id=$2",[input.organization_id,input.request_id])).rows[0];if(!test||!sameInput(test,input))throw new ApiError(409,"Esta solicitação já foi usada com outros dados. Atualize o formulário e tente novamente.");}
    else await event(client,test,"site_lab_created",{model:test.model,name:test.name,niche:test.niche});
@@ -33,7 +34,7 @@ export const labRepository={
  async artifact(testId:string,org:string){return (await database().query<LabArtifact>("select html,assets from public.site_lab_artifacts where test_id=$1 and organization_id=$2",[testId,org])).rows[0];},
  async claim():Promise<LabTest|undefined>{
   const client=await database().connect();
-  try{await client.query("begin");const test=(await client.query<LabTest>(`update public.site_lab_tests set status='running',stage='Definindo identidade visual',started_at=now(),updated_at=now() where id=(select id from public.site_lab_tests where status='queued' order by created_at,id for update skip locked limit 1) and status='queued' returning *`)).rows[0];if(test)await event(client,test,"site_lab_started");await client.query("commit");return test;}catch(error){await client.query("rollback");throw error;}finally{client.release();}
+  try{await client.query("begin");const test=(await client.query<LabTest>(`update public.site_lab_tests set status='running',stage='Definindo identidade visual',started_at=now(),updated_at=now(),engine_version=5 where id=(select id from public.site_lab_tests where status='queued' order by created_at,id for update skip locked limit 1) and status='queued' returning *`)).rows[0];if(test)await event(client,test,"site_lab_started");await client.query("commit");return test;}catch(error){await client.query("rollback");throw error;}finally{client.release();}
  },
  async usage(test:LabTest,usage:SiteGenerationUsage,stage:string){await database().query("update public.site_lab_tests set usage=$3,stage=$4,updated_at=now() where id=$1 and organization_id=$2 and status='running'",[test.id,test.organization_id,JSON.stringify(usage),stage]);},
  async prompt(test:LabTest,instructions:string,input:string){await database().query("update public.site_lab_tests set effective_prompt=$3,generation_input=$4,updated_at=now() where id=$1 and organization_id=$2 and status='running'",[test.id,test.organization_id,instructions,input]);},
