@@ -1,4 +1,6 @@
 import Fastify from "fastify";
+import {registerSiteLabRoutes} from "./site-lab/routes.js";
+import {startSiteLabWorker} from "./site-lab/worker.js";
 import { registerProspectingRoutes } from "./prospecting-routes.js";
 import { registerProspectingCrmRoutes } from "./prospecting-crm-routes.js";
 import { queueSiteAction, validateSiteAction } from "./site-actions.js";
@@ -183,6 +185,7 @@ app.post("/api/v1/operations", async (request) => {
 
 registerProspectingRoutes(app);
 registerProspectingCrmRoutes(app);
+registerSiteLabRoutes(app);
 
 app.get("/api/v1/operations", async (request) => {
   const user = await currentUser(request),
@@ -792,4 +795,5 @@ function serializeMessage(record: Message, db: Database) {
 }
 
 startWorker();
+await startSiteLabWorker();
 await app.listen({ port: config.port, host: config.host });

@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Gauge,
   Globe2,
+  FlaskConical,
   KanbanSquare,
   Loader2,
   LogOut,
@@ -202,6 +203,7 @@ export function OperationDetailPage({ operationId }: { operationId: string }) {
             Configurações
           </Nav>
           <Nav href="/prospecting" icon={Globe2} collapsed={sidebarCollapsed}>Prospecção web</Nav>
+          <Nav href="/site-lab" icon={FlaskConical} collapsed={sidebarCollapsed}>Laboratório de sites</Nav>
           <Nav href="/prospecting/crm" icon={KanbanSquare} collapsed={sidebarCollapsed}>CRM prospecção</Nav>
         </nav>
         <div

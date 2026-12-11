@@ -43,3 +43,9 @@ Na interface de acompanhamento, cada empresa é exibida em uma única etapa: lis
 
 - `mock`: executa o fluxo completo localmente sem cobranças ou mensagens reais.
 - `real`: utiliza Serper, OpenAI, Vercel e Evolution API.
+
+## Laboratório de geração de sites
+
+O módulo `/site-lab` acessa somente endpoints autenticados da API própria. Testes e artefatos ficam em tabelas próprias do PostgreSQL, fora do cache operacional, com parâmetros preservados, consumo acumulado e arquivos carregados sob demanda. Um worker do laboratório, com concorrência 1, roda no mesmo processo em paralelo ao worker operacional. Cada organização admite uma geração ativa; chaves idempotentes impedem duplicar chamadas pagas por repetição do POST.
+
+O motor compartilhado `generateSiteDraft` retorna HTML e assets sem publicação ou contatos. O fluxo operacional `createSite` publica normalmente; o laboratório persiste o pacote e fornece HTML autocontido para iframe isolado, sem expor URL pública, scripts ativos ou credenciais. Custos experimentais são contabilizados separadamente das operações.
