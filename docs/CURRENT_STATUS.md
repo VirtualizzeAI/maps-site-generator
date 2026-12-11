@@ -1,6 +1,15 @@
 # Estado atual do Maps Site Generator
 
-Última revisão: 4 de dezembro de 2026.
+Última revisão: 11 de dezembro de 2026.
+
+## Laboratório de sites sem prospecção ou publicação
+
+- Nova página/menu Laboratório de sites (`/site-lab`) permite nome fictício, nicho, cidade opcional, modelo (catálogo ou personalizado) e prompt próprio. Usa o mesmo gerador de identidade/imagens/HTML dos sites reais, extraído em `generateSiteDraft`, sem pesquisar empresas, criar operações/contatos/mensagens, escrever no diretório público ou chamar Vercel/WhatsApp. Editar/reutilizar o prompt do laboratório não altera o prompt oficial da organização.
+- Testes assíncronos persistem parâmetros, autor/data/status, versão do motor, consumo acumulado por etapa e instruções efetivas do HTML. Histórico paginado e total de custos separados das prospecções; o prompt usado permanece imutável. Reutilizar dados preenche o formulário para nova versão, sem repetir cobrança automaticamente. Falhas mantêm consumo registrado e mensagem segura.
+- Prévia autenticada é montada com HTML/fotos/fontes armazenados no PostgreSQL, sem links públicos ou dependência de Vercel. Iframe opaco com sandbox e CSP: scripts, formulários, redirecionamentos e contatos externos desativados; imagens/fontes incorporadas e âncoras internas preservadas em about:srcdoc. Larguras reais de 1440/375 px ajustadas visualmente à área disponível e opção Ampliar. Teste visual não executa JavaScript de menu/animações; CSS e navegação nativa continuam disponíveis.
+- Migration `202612110001_site_lab.sql` cria testes/artefatos com RLS, sem acesso direto de anon/authenticated. Arquivos ficam fora do cache operacional em tabela própria, carregados somente ao abrir a prévia. Administradores/operadores criam; visualizadores consultam sua organização. POST idempotente e índice de uma geração ativa por organização evitam cobranças por cliques/reenvios duplicados.
+- Worker do laboratório roda no mesmo processo com concorrência global 1, independente do worker operacional; preserva a fila e marca execuções interrompidas como falhas ao reiniciar, sem repetir chamadas pagas. Em falha transitória de gravação terminal tenta apenas persistir o resultado, sem chamar IA novamente. Memória visual usa somente testes concluídos da mesma organização.
+- Validação: 169 testes/build backend, lint/build frontend; integração com PostgreSQL/Supabase em organizações temporárias para concorrência/idempotência, custos/artefatos/snapshots, recarga, auditoria, isolamento, RLS e recuperação após reinício. Navegador com APIs simuladas verifica criação/progresso/falha/repetição, modelos/prompts, custos, prévia isolada, 1440/375 px, expansão, histórico/paginação, reuso/recarga e perfil visualizador/mobile. Fixtures removidas; nenhuma chamada paga, publicação ou mensagem real realizada nesta validação.
 
 ## Gerador com direção de arte individual, fotos por IA e memória visual
 

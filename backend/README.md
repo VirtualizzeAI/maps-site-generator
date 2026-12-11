@@ -1,5 +1,18 @@
 # Backend Node.js + TypeScript
 
+## Laboratório de sites
+
+Aplique `supabase/migrations/202612110001_site_lab.sql` antes do deploy. O módulo usa tabelas próprias `site_lab_tests` e `site_lab_artifacts`, com RLS e sem acesso direto do navegador. HTML e assets não entram no cache global de operações nem no diretório público de sites.
+
+- `POST /api/v1/site-lab/tests`: organização, request_id UUID, nome fictício, nicho, cidade opcional, modelo e prompt (20–20.000 caracteres). Administradores/operadores. Repetir request_id com mesmos dados retorna o teste existente; dados diferentes ou outra geração ativa na organização retornam 409.
+- `GET /api/v1/site-lab/tests?organization_id=...&offset=0`: 20 registros por página, total de registros/custo e quantidade sem preço. Custos exclusivos do laboratório.
+- `GET /api/v1/site-lab/tests/:id`: snapshot, status, consumo por etapa e instruções efetivas do HTML.
+- `GET /api/v1/site-lab/tests/:id/preview`: após conclusão, HTML com imagens/fontes incorporadas para srcDoc, privado/no-store e sujeito à mesma autorização.
+
+O worker do laboratório (um teste global por vez) é independente do worker de prospecções no mesmo processo. Lê as chaves atuais da organização, mas usa modelo/prompt copiados na criação do teste. Memória visual limitada a cinco testes concluídos da própria organização. Não chama busca, publicação ou envio. Consumo é gravado antes da validação, e falhas não repetem IA automaticamente. Reinício preserva fila e transforma testes em andamento em falhas recuperáveis por nova tentativa explícita, mantendo uso já salvo. Uma falha de transporte pode ter cobrança no provedor sem uso retornado.
+
+`generateSiteDraft` concentra o mesmo gerador usado por `createSite`; o último mantém gravação/publicação operacional. O laboratório guarda o resultado em PostgreSQL. Prévia usa sandbox sem permissões e CSP, remove scripts/eventos/links externos/frames/redirecionamentos e resolve âncoras em `about:srcdoc`; veja [referência de iframe/srcdoc](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe). JavaScript gerado não roda na prévia. Dados oficiais e históricos operacionais não são alterados.
+
 ## Geração autônoma de sites e imagens
 
 Cada site real passa por quatro chamadas: direção de arte individual em JSON com o modelo da organização, duas fotografias editoriais com GPT-Image-2.6 Flare e montagem do HTML com o modelo da organização. A direção de arte define conceito, nome de marca, manchete, paleta coerente, composição, par de fontes e briefs fotográficos próprios a partir da empresa/segmento/preferências. A semente orienta uma exploração criativa de composição, sem fixar HTML, paleta ou fotos. As cinco identidades mais recentes da própria organização são enviadas como referência do que evitar, incluindo composições, cores e motivos fotográficos; outros clientes não entram nesse contexto. O prompt salvo continua sendo aplicado. São imagens ilustrativas geradas por IA, identificadas na página; não representam equipe, instalações ou resultados reais. Não há busca/cópia automática de imagens do Google nesta versão.

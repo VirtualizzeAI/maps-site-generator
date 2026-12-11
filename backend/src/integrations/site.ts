@@ -82,7 +82,7 @@ export async function publishToVercel(slug:string,html:string,token:string,fetch
   return {url,deploymentId:deployment.id,slug};
 }
 
-export async function createSite(candidate:SearchCandidate,integration:IntegrationSettings,onUsage?:(usage:SiteGenerationUsage)=>Promise<void>,recentDesigns:NonNullable<SiteGenerationUsage["design"]>[]=[]){
+export async function generateSiteDraft(candidate:SearchCandidate,integration:IntegrationSettings,onUsage?:(usage:SiteGenerationUsage)=>Promise<void>,recentDesigns:NonNullable<SiteGenerationUsage["design"]>[]=[],onPrompt?:(instructions:string,input:string)=>Promise<void>){
   let html:string;
   let assets:SiteAsset[]=[],creative:SiteCreative|undefined;
   if(config.mode==="mock"){
@@ -101,7 +101,9 @@ export async function createSite(candidate:SearchCandidate,integration:Integrati
     creative={identity,images:media.images};
     await onUsage?.(combineSiteUsage(steps,model,identity,creative.images));
     assets=[...await loadSiteAssets(candidate,creative),...media.assets];
-    const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},signal:AbortSignal.timeout(240000),body:JSON.stringify({model,store:false,service_tier:"default",max_output_tokens:22000,...(/^gpt-6(?:[.-]|$)/.test(model)?{reasoning:{effort:"medium"}}:{}),...siteGenerationInput(candidate,integration.site_generation_prompt,creative)})});
+    const prompt=siteGenerationInput(candidate,integration.site_generation_prompt,creative);
+    await onPrompt?.(prompt.instructions,prompt.input);
+    const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},signal:AbortSignal.timeout(240000),body:JSON.stringify({model,store:false,service_tier:"default",max_output_tokens:22000,...(/^gpt-6(?:[.-]|$)/.test(model)?{reasoning:{effort:"medium"}}:{}),...prompt})});
     if(!response.ok)throw new Error(`OpenAI retornou ${response.status}`);
     const body=await response.json() as Record<string,unknown> & {output_text?:string;output?:Array<{content?:Array<{text?:string}>}>};
     // Preserva o consumo mesmo se o HTML ou a publicação falharem depois.
@@ -111,6 +113,11 @@ export async function createSite(candidate:SearchCandidate,integration:Integrati
   }
   // Metadados factuais e verificações valem também quando há prompt personalizado.
   html=prepareSiteDocument(html,candidate,{validateDesign:config.mode!=="mock",creative});
+  return {html,assets};
+}
+
+export async function createSite(candidate:SearchCandidate,integration:IntegrationSettings,onUsage?:(usage:SiteGenerationUsage)=>Promise<void>,recentDesigns:NonNullable<SiteGenerationUsage["design"]>[]=[]){
+  const {html,assets}=await generateSiteDraft(candidate,integration,onUsage,recentDesigns);
   const slug=`${slugify(candidate.name)}-${randomUUID().slice(0,8)}`,dir=path.join(sitesDir,slug),file=path.join(dir,"index.html");await mkdir(dir,{recursive:true});await writeFile(file,html,"utf8");
   for(const asset of assets){const target=path.join(dir,asset.file);await mkdir(path.dirname(target),{recursive:true});await writeFile(target,asset.data);}
   if(config.mode==="mock")return {url:`${config.publicApiUrl}/generated/${slug}/`,deploymentId:null,slug};

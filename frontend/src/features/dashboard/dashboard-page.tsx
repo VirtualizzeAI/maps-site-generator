@@ -8,6 +8,7 @@ import {SiteModelSelector,type SiteModelOption} from "@/features/operations/site
 import { NewProspectingChooser, type ProspectingKind } from "@/features/operations/new-prospecting-chooser";
 import { NewWebProspecting } from "@/features/prospecting/new-web-prospecting";
 import { ProspectingModule } from "@/features/prospecting/prospecting-module";
+import {SiteLab} from "@/features/site-lab/site-lab";
 import { Dialog,Tabs } from "radix-ui";
 import {ProspectingPromptSettings} from "@/features/prospecting/prompt-settings";
 import Link from "next/link";
@@ -19,6 +20,7 @@ import {
   Check,
   ExternalLink,
   Gauge,
+  FlaskConical,
   KanbanSquare,
   Globe2,
   Loader2,
@@ -51,7 +53,7 @@ import type { ApprovalMode, Operation } from "@/features/operations/types";
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse";
 
 type View =
-  "overview" | "operations" | "companies" | "reviews" | "users" | "settings" | "prospecting" | "prospecting-crm";
+  "overview" | "operations" | "companies" | "reviews" | "users" | "settings" | "prospecting" | "prospecting-crm" | "site-lab";
 type Summary = {
   generation_totals?: GenerationTotals;
   analysis_totals?: AnalysisTotals;
@@ -224,6 +226,7 @@ export function DashboardPage({initialView="overview",prospectingOperationId}:{i
   const nav: [View, string, React.ElementType][] = [
     ["overview", "Visão geral", Gauge],
     ["operations", "Prospecção de sites", Activity],
+    ["site-lab", "Laboratório de sites", FlaskConical],
     ["companies", "Empresas", Building2],
     ["prospecting", "Prospecção web", Globe2],
     ["prospecting-crm", "CRM prospecção", KanbanSquare],
@@ -279,7 +282,7 @@ export function DashboardPage({initialView="overview",prospectingOperationId}:{i
             <button
               key={id}
               onClick={() => {
-                if(id==="settings"||id==="prospecting"||id==="prospecting-crm"){router.push(id==="settings"?"/settings":id==="prospecting-crm"?"/prospecting/crm":"/prospecting");}
+                if(id==="settings"||id==="prospecting"||id==="prospecting-crm"||id==="site-lab"){router.push(id==="settings"?"/settings":id==="prospecting-crm"?"/prospecting/crm":id==="site-lab"?"/site-lab":"/prospecting");}
                 setView(id);
                 setMenu(false);
               }}
@@ -360,6 +363,7 @@ export function DashboardPage({initialView="overview",prospectingOperationId}:{i
           )}{" "}
           {view === "prospecting" && (prospectingOperationId ? <ProspectingOperationPage operationId={prospectingOperationId} org={org.id} token={token} canEdit={org.role!=="viewer"} /> : <ProspectingModule org={org.id} token={token} canCreate={org.role!=="viewer"} />)}
           {view === "prospecting-crm" && <ProspectingCrm org={org.id} token={token} canEdit={org.role!=="viewer"} />}
+          {view === "site-lab" && <SiteLab org={org.id} token={token} settings={integration} canCreate={org.role!=="viewer"}/>}
           {view === "operations" && (
             <Operations
               operations={operations}
